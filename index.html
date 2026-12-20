@@ -41,7 +41,7 @@ function prepare(reset=false){
  g.i=reset?0:ids.includes(current)?ids.indexOf(current):Math.max(0,Math.min(g.i,ids.length-1))
  render()
 }
-function mode(m){S.m=m;g=S.groups[m];prepare()}
+function mode(m){const to=["#quiz","#wrong","#favorites"][m];if(location.hash!==to){location.hash=to;return}S.m=m;g=S.groups[m];prepare()}
 function filterChapter(c){g.c=c;prepare(true)}
 function order(r){if(g.r!==r){g.r=r;prepare(true)}}
 function restart(){if(!g.list.length||!confirm('重新练习当前题组？本组作答进度将清空，错题和收藏会保留。'))return
@@ -168,6 +168,54 @@ nav small{padding:0 3px;font-size:11px}
 }
 @media(max-width:365px){nav button,#memoryLink{font-size:13px;padding:7px 4px}#memory .toolbar button{font-size:12px;padding:7px 5px}#memory .layout article{padding:13px}#memory .actions button{padding:8px}#memory .actions svg{display:none}}
 </style>
+<style>
+body.landing main,body.landing nav,body.landing .backHome{display:none}
+body:not(.landing) .course{display:none}
+.brand{display:flex;align-items:center;text-decoration:none;gap:18px}
+.backHome{display:flex;gap:4px;align-items:center;color:#4e695e;font-size:14px}
+.course{color:#677971;letter-spacing:1px;font-size:14px}
+#home{max-width:1040px;margin:clamp(30px,7vh,84px) auto 36px;padding:0 24px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+#home section{--accent:#14624d;--soft:#e3efe5;padding:0;margin:0;display:flex;flex-direction:column;box-shadow:0 6px 22px #193d3007}
+#home section+section{--accent:#9b472a;--soft:#fae9dd}
+#home a{text-decoration:none}
+#home .entry{display:block;flex:1}
+#home .cover{background:var(--soft);height:154px;position:relative;overflow:hidden;display:flex;align-items:center;padding:0 30px}
+#home .cover svg{width:148px;height:142px;position:absolute;right:5%;bottom:3px;transition:transform .2s}
+#home .entry:hover svg.doodle{transform:translateY(-3px)}
+#home h2{font-size:29px;letter-spacing:1px;color:var(--accent);line-height:1.4;margin-bottom:7px}
+#home .cover span{font-size:14px;color:var(--accent)}
+#home .body{padding:24px 30px}
+#home .stat{font-size:14px;color:#66756d}
+#home .stat b{color:#243e32;font-size:20px}
+#home .track{background:#edf0e9;margin:10px 0 24px;height:7px}
+#home .track div{background:var(--accent)}
+#home .open{background:var(--accent);border-radius:11px;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;color:#fff;font-weight:600;font-size:16px}
+#home .entry:hover .open{filter:brightness(.9)}
+#home .shortcuts{display:flex;border-top:1px solid var(--b);align-items:center;padding:9px 0;margin:0 22px}
+#home .shortcuts a{display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;padding:10px 0;flex:1;color:#526259}
+#home .shortcuts a+a{border-left:1px solid var(--b)}
+#home .shortcuts svg{width:17px;color:var(--accent)}
+#home .shortcuts a:hover{background:var(--soft);border-radius:9px}
+#home .shortcuts b{color:var(--accent)}
+@media(max-width:820px){
+.landing header>div,.brand{justify-content:space-between;width:100%}
+.landing header>div{padding:14px 17px}.landing .brand{width:auto}
+.course{font-size:12px;letter-spacing:0}
+#home{gap:14px;padding:0 14px;margin:18px auto;max-width:560px;grid-template-columns:1fr}
+#home .cover{height:99px;padding:0 19px}
+#home .cover svg{height:97px;width:101px;right:4%;bottom:0}
+#home h2{font-size:23px;margin-bottom:4px}
+#home .cover span{font-size:13px}
+#home .body{padding:13px 18px 14px}
+#home .track{margin:5px 0 14px;height:5px}
+#home .stat b{font-size:17px}
+#home .open{padding:9px;font-size:15px}
+#home .shortcuts{margin:0 14px;padding:4px 0}
+#home .shortcuts a{padding:8px 0;font-size:13px}
+}
+@media(max-width:355px){#home .cover svg{width:80px;right:2%}#home .cover{padding:0 14px}.course{font-size:11px}}
+</style>
+<div id="home" hidden></div>
 <div id="memory" hidden>
 <div class="toolbar"></div>
 <div class="layout"><article></article><div><section class="stats"><div id="memProgress"></div></section><section class="side"></section></div></div>
@@ -196,16 +244,57 @@ function link(){
  if(!$('#memoryLink'))nav.insertAdjacentHTML('beforeend','<a href="#study" id="memoryLink">'+icon(0)+'大题背诵</a>')
 }
 new MutationObserver(link).observe(nav,{childList:true})
-nav.addEventListener('click',e=>{if(e.target.closest('button')&&location.hash==='#study') location.hash='quiz'})
 get('.stats').append($('.art').cloneNode(true))
 get('.stats .art defs').remove()
+const home=$('#home')
+$('footer').before(home)
+const routes=['#quiz','#wrong','#favorites']
+const brand=document.createElement('a')
+brand.className='brand'
+brand.href='#home'
+const logo=$('header strong')
+logo.before(brand)
+brand.append(logo)
+brand.insertAdjacentHTML('beforeend','<span class="backHome">'+icon(3)+'返回首页</span>')
+nav.before(Object.assign(document.createElement('span'),{className:'course',textContent:'马克思主义基本原理'}))
+const artwork=[
+ '<circle cx="68" cy="78" r="53" fill="#bddfc9"/><g transform="rotate(-9 74 68)"><rect x="38" y="19" width="74" height="101" rx="9" fill="#72b394"/><rect x="34" y="15" width="74" height="101" rx="9" fill="#fffef8"/><rect x="54" y="10" width="34" height="13" rx="5" fill="#267456"/><path stroke="#9ab9a7" stroke-width="5" d="M69 43h27M69 66h23M69 89h18"/><path stroke="#217158" stroke-width="4" fill="none" d="M46 41l5 5 9-10M46 64l5 5 9-10"/><rect x="46" y="81" width="13" height="13" rx="3" stroke="#8faf9b" stroke-width="2.8" fill="none"/></g><circle cx="108" cy="99" r="23" fill="#14624d"/><path d="M97 99l8 8 14-16" stroke="#fff" stroke-width="5" fill="none"/><path fill="#eeb35d" d="M126 23l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/>',
+ '<circle cx="77" cy="72" r="55" fill="#f5c8a3"/><g transform="rotate(8 80 74)"><path d="M14 43q29-6 60 8 26-14 60-8v69q-32-5-60 8-29-13-60-8z" fill="#ac5632"/><path d="M20 33q30-6 54 9 24-15 54-9v71q-28-7-54 8-26-15-54-8z" fill="#fffbef"/><path d="M74 42v70M31 53l28 4M31 67l28 4M31 81l19 3M87 55l27-5M87 69l25-5M87 83l17-4" stroke="#e1c7ac" stroke-width="4" fill="none"/><path d="M30 67l31 4M86 55l28-5" stroke="#d47555" stroke-width="6" opacity=".8"/><path d="M96 32v28l7-7 7 5V31z" fill="#bb5839"/></g><path fill="#d88a39" d="M32 10l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/>'
+]
+function dashboard(){
+ const quiz=S.groups[0],answered=Q.filter((_,i)=>quiz.ans[i]!=null).length
+ const progress=[answered,count(ids)],totals=[Q.length,ids.length]
+ const wrong=Object.keys(S.sets[1]).length,fav=Object.keys(S.sets[2]).length
+ const quick=(url,image,label,n)=>'<a href="#'+url+'">'+icon(image)+label+' <b>'+n+'</b></a>'
+ const shortcuts=[quick('wrong',1,'错题本',wrong)+quick('favorites',2,'我的收藏',fav),quick('review',9,'再练',subset(3,0).length)+quick('topics',7,'专题目录',chapters.length)]
+ home.innerHTML=['选择题','大题背诵'].map((title,j)=>{
+  const n=progress[j],total=totals[j]
+  const desc=j?'40 道简答题 · 13 道材料分析题':'176 道单选题 · 顺序或随机练习'
+  const continuing=j?(n||subset(3,0).length||st.i):answered||quiz.i
+  const label=(continuing?'继续':'开始')+(j?'背诵':'刷题')
+  return '<section><a class="entry" href="#'+(j?'study':'quiz')+'"><div class="cover"><div><h2>'+title+'</h2><span>'+desc+'</span></div><svg class="doodle" viewBox="0 0 148 142" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">'+artwork[j]+'</svg></div><div class="body"><div class="row stat"><span>'+(j?'已记住':'已作答')+' <b>'+n+'</b> / '+total+' 题</span><span>'+Number((n*100/total).toFixed(1))+'%</span></div><div class="track"><div style="width:'+100*n/total+'%"></div></div><span class="open">'+label+icon(4)+'</span></div></a><div class="shortcuts">'+shortcuts[j]+'</div></section>'
+ }).join('')
+}
 function openPage(){
- const study=location.hash==='#study'
+ const hash=location.hash,modeIndex=routes.indexOf(hash)
+ const study=['#study','#review','#topics'].includes(hash),landing=!study&&modeIndex<0
+ $('dialog').close()
+ get('dialog').close()
+ document.body.classList.toggle('landing',landing)
  document.body.classList.toggle('study',study)
  root.hidden=!study
- document.title=study?'大题背诵 · 马原刷题':'马原刷题'
- if(study){$('dialog').close();draw()}
- else{get('dialog').close();render()}
+ home.hidden=!landing
+ document.title=landing?'马原刷题 · 首页':(study?'大题背诵':names[modeIndex])+' · 马原刷题'
+ if(landing)dashboard()
+ else if(study){
+  if(hash==='#review'||hash==='#topics'){
+   st.type=hash==='#review'?3:0
+   st.k=0
+   history.replaceState(null,'','#study')
+  }else if(!subset().length){st.type=0;st.k=0}
+  draw()
+  if(hash==='#topics')get('dialog').showModal()
+ }else mode(modeIndex)
  link()
  window.scrollTo(0,0)
 }
